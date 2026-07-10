@@ -5,10 +5,9 @@ import type { PipelineResult } from "./types.js";
 const MAX_IN_MEMORY = 200;
 
 /**
- * The proxy is explicitly not the source of truth for failure state (see
- * AGENTS.md: "the Proxy does not own any failure state") — this log exists
- * purely so the dashboard has something to show. It's fine for it to be
- * lossy across restarts; nothing downstream depends on it.
+ * The proxy is explicitly not the source of truth for failure state — this
+ * log exists purely so the dashboard has something to show. It's fine for it
+ * to be lossy across restarts; nothing downstream depends on it.
  */
 export class EventLog {
   private readonly entries: PipelineResult[] = [];

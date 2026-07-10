@@ -48,8 +48,8 @@ npm test
 Covers `src/mapping.ts` (weight/dimension aggregation, service-code mapping,
 Karrio request building, WMS payload derivation) and `src/pipeline.ts`
 (orchestration, short-circuiting on failure, write-gating) against fixtures
-in `fixtures/` that mirror the shapes documented in AGENTS.md. This is where
-most logic bugs should be caught — it's fast and needs no credentials.
+in `fixtures/` that mirror the live Ongoing/Karrio response shapes. This is
+where most logic bugs should be caught — it's fast and needs no credentials.
 
 Key things asserted here that matter operationally:
 - dry-run never calls any WMS write method, but still computes and logs the
@@ -61,12 +61,21 @@ Key things asserted here that matter operationally:
 
 ### Stage 1 — Real WMS reads, no writes, no Karrio
 
-Not yet automated (needs real sandbox credentials). Point `OngoingClient` at
-the real sandbox, call `getOrder`/`getArticle` against a known live
-`orderId`, and manually diff the computed `estimateParcel()` output against
-hand-calculated expectations. This is where to catch schema surprises before
-building anything on top — the WMS field shapes in AGENTS.md are marked
-"inconclusive," so trust this stage over the docs.
+The read-path shapes are now confirmed against live orders. Ongoing's REST
+`GET /api/v1/orders/{orderId}` returns a nested payload — `goodsOwner.id`,
+`orderInfo.orderId`, `orderLines[].article.articleNumber`,
+`orderLines[].orderedNumberOfItems`, and the delivery address under
+`consignee` — and `src/types.ts` mirrors that structure. Article
+weight/dimensions come from `GET /api/v1/articles` (an array; `length`,
+`width`, `height`, `volume` may be `null`).
+
+To re-check against a live order, point `OngoingClient` at the sandbox and
+call `getOrder`/`getArticle` against a known `orderId`, then diff the computed
+`estimateParcel()` output against hand-calculated expectations.
+
+Note: Ongoing requests must not advertise Brotli in `Accept-Encoding`. The
+IIS backend returns HTTP 500 when `br` is offered, and Node's `fetch`
+defaults to it, so `OngoingClient` pins `Accept-Encoding: gzip, deflate`.
 
 ### Stage 2 — Real Karrio sandbox, synthetic order data
 
@@ -111,17 +120,28 @@ Same code, `WMS_WRITE_ENABLED=true`, driven by real webhooks from Ongoing.
 
 ## Known open questions (flagged in code as `ASSUMPTION`)
 
+These remain unverified because they live on the *write* path, which requires
+a successful Karrio shipment response to inspect:
+
 - `preparedTransportDocumentId` is assumed to map to Karrio's
   `meta.booking_id`; unconfirmed against a real Ongoing response.
 - `parcelNumber`/`tracking.waybill` are derived from the carrier tracking
   number extracted out of `meta.tracking_url`; Ongoing's own parcel
   numbering scheme isn't documented.
-- The Karrio `recipient` address is not present in any documented webhook or
-  order payload — `buildKarrioShipmentRequest` currently falls back to the
-  shipper address as a placeholder. This needs the real consignee field
-  identified during Stage 1.
 
-Resolve these against real Stage 1/2 data before Stage 4.
+Resolve these against a real Karrio shipment response before Stage 4.
+
+Resolved against live data:
+
+- The Karrio `recipient` address is mapped from the order's `consignee`
+  (`mapConsigneeToKarrioAddress`), no longer a shipper placeholder.
+- `transporter.serviceCode` is passed through unchanged as Karrio's `service`.
+  Orders must therefore already carry a valid Karrio service code
+  (`postnord_*`); Ongoing letter products such as `BREVPOSTINT` are not
+  shippable through Karrio and Karrio rejects them with `service_unavailable`.
+  Karrio also enforces per-service destination coverage, so a valid service
+  can still be rejected (`destination_not_supported`) for a lane the carrier
+  account does not cover.
 
 ## Project layout
 
@@ -137,6 +157,6 @@ src/
   eventLog.ts         in-memory + append-only file log for the dashboard
   server.ts            native http server: /webhook, /api/*, static dashboard
 dashboard/            vanilla HTML/CSS/JS, no build step
-fixtures/              sample payloads matching AGENTS.md shapes
+fixtures/              sample payloads matching live Ongoing/Karrio shapes
 test/                  node:test suites (Stage 0)
 ```

@@ -78,9 +78,9 @@ const server = createServer(async (req, res) => {
       const result = await processWebhook(payload, { ongoing, karrio, config });
       await eventLog.record(result);
 
-      // Per AGENTS.md: a 200 here is a guarantee the label was created and
-      // (when writes are enabled) the order was updated. Anything else means
-      // WMS should treat this as a failed integration attempt.
+      // A 200 here is a guarantee the label was created and (when writes are
+      // enabled) the order was updated. Anything else means WMS should treat
+      // this as a failed integration attempt.
       sendJson(res, result.success ? 200 : 502, result);
       return;
     }
