@@ -1,0 +1,15 @@
+{
+  "orderId": 999,
+  "goodsOwnerId": 0,
+  "orderNumber": "1001",
+  "transporter": {
+    "transporterName": "FRAKT",
+    "name": "Postnord",
+    "code": "",
+    "serviceCode": "postnord_mypack_collect"
+  },
+  "orderLines": [
+    { "articleNumber": "SKU-100", "numberOfItems": 2 },
+    { "articleNumber": "SKU-200", "numberOfItems": 1 }
+  ]
+}

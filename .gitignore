@@ -1,0 +1,12 @@
+.direnv
+.env*
+!.env.example
+!.envrc
+
+
+/result*
+
+node_modules
+
+/data
+/dist

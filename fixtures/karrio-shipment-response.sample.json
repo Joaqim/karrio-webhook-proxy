@@ -1,0 +1,26 @@
+{
+  "tracking_url": "/v1/trackers/postnord/00173215400193120904",
+  "options": {
+    "shipping_date": "2026-07-02T11:49",
+    "shipment_date": "2026-07-02"
+  },
+  "meta": {
+    "request_id": "req_3de9e9832d06441b8210eedef08a1ce1",
+    "booking_id": "ILPN0010HO09PFNBHTUMLSXKGMKUVH",
+    "tracking_url": "https://attracking.postnord.com/se/?id=00173215400193120904",
+    "carrier_tracking_link": "https://attracking.postnord.com/se/?id=00173215400193120904",
+    "ext": "postnord",
+    "carrier": "postnord",
+    "service_name": "POSTNORD PARCEL",
+    "rate_provider": "postnord"
+  },
+  "label_url": "/v1/shipments/shp_9bab71cee7534d60ae340810200c399f/label.pdf",
+  "shipping_documents": [
+    {
+      "category": "label",
+      "format": "PDF",
+      "url": "/v1/shipments/shp_9bab71cee7534d60ae340810200c399f/label.pdf",
+      "base64": "JVBER...."
+    }
+  ]
+}

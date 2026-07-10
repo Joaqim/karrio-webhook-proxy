@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WMS ↔ Karrio proxy</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>WMS ↔ Karrio proxy</h1>
+    <div id="write-gate-badge" class="badge badge--unknown">checking…</div>
+  </header>
+
+  <main>
+    <section class="panel" id="config-panel">
+      <h2>Configuration</h2>
+      <p class="hint">Read-only snapshot of the running server's environment. To change values, edit <code>.env</code> and restart the process.</p>
+      <dl id="config-list" class="config-list"></dl>
+    </section>
+
+    <section class="panel" id="events-panel">
+      <div class="panel-header">
+        <h2>Webhook events</h2>
+        <button id="refresh-btn" type="button">Refresh</button>
+      </div>
+      <p class="hint">Most recent first. Expand a row to see every pipeline step, including skipped WMS writes when the write gate is off.</p>
+      <table class="events-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Order</th>
+            <th>Webhook ID</th>
+            <th>Started</th>
+            <th>Duration</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="events-body"></tbody>
+      </table>
+      <p id="events-empty" class="hint" hidden>No webhook events recorded yet.</p>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "webhookOrdersId": 8,
+  "webhookEventId": 0,
+  "system": "test_system",
+  "timestamp": "2026-07-09T12:09:14.3978923Z",
+  "orderId": 999,
+  "orderNumber": "1001",
+  "goodsOwnerId": 0,
+  "goodsOwnerOrderId": "0",
+  "consigneeOrderNumber": "",
+  "path": "/api/v1/orders/999",
+  "byUser": { "userId": 147 },
+  "byComputer": null,
+  "orderStatus": { "number": 200 },
+  "currentShipmentId": null,
+  "webhookTemplate": "OrderStatusIsChanged",
+  "goodsOwnerName": "Test",
+  "goodsOwnerClasses": [
+    { "id": 1, "code": "AUTOMATICTRACKINGMAIL", "name": "Automatiskt trackingmail" }
+  ],
+  "tracking": null,
+  "parcels": null
+}
