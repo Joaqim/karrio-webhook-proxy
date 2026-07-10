@@ -45,7 +45,11 @@ test("estimateParcel sums weight across order lines and takes max dimensions", a
 
 test("estimateParcel throws a clear error when an article is missing", () => {
   assert.throws(
-    () => estimateParcel([{ articleNumber: "MISSING", numberOfItems: 1 }], new Map()),
+    () =>
+      estimateParcel(
+        [{ article: { articleSystemId: 0, articleNumber: "MISSING" }, orderedNumberOfItems: 1 }],
+        new Map(),
+      ),
     /No article dimensions found for articleNumber "MISSING"/,
   );
 });

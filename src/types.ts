@@ -21,19 +21,58 @@ export interface Transporter {
   name: string;
   code: string;
   serviceCode: string;
+  [key: string]: unknown;
+}
+
+// Shapes below mirror the live Ongoing WMS REST response for
+// GET /api/v1/orders/{orderId}?goodsOwnerId={id}. They are intentionally
+// partial: only the fields the pipeline reads are typed, with an index
+// signature preserving the rest of the (large) payload.
+
+export interface GoodsOwnerRef {
+  id: number;
+  name: string;
+}
+
+export interface OngoingOrderInfo {
+  orderId: number;
+  orderNumber?: string;
+  goodsOwnerOrderId?: string;
+  [key: string]: unknown;
+}
+
+export interface OrderLineArticle {
+  articleSystemId: number;
+  articleNumber: string;
+  articleName?: string;
+  productCode?: string;
+  [key: string]: unknown;
 }
 
 export interface OrderLine {
-  articleNumber: string;
-  numberOfItems: number;
+  article: OrderLineArticle;
+  orderedNumberOfItems: number;
+  [key: string]: unknown;
+}
+
+// The order's delivery recipient. Ongoing spells address/postcode fields
+// differently from Karrio, so mapping.ts translates between the two.
+export interface OngoingConsignee {
+  name: string;
+  address1: string;
+  address2?: string;
+  postCode: string;
+  city: string;
+  countryCode: string;
+  countryStateCode?: string;
   [key: string]: unknown;
 }
 
 export interface OngoingOrder {
-  orderId: number;
-  goodsOwnerId: number;
-  orderNumber?: string;
+  goodsOwner: GoodsOwnerRef;
+  orderInfo: OngoingOrderInfo;
   transporter: Transporter;
+  consignee: OngoingConsignee;
   orderLines: OrderLine[];
   [key: string]: unknown;
 }
@@ -41,10 +80,11 @@ export interface OngoingOrder {
 export interface ArticleDimensions {
   articleNumber: string;
   weight: number;
-  length: number;
-  width: number;
-  height: number;
-  volume: number;
+  // Ongoing leaves these null for articles without a measured footprint.
+  length: number | null;
+  width: number | null;
+  height: number | null;
+  volume: number | null;
 }
 
 export interface ParcelEstimate {

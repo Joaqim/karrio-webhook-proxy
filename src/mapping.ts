@@ -3,6 +3,7 @@ import type {
   KarrioAddress,
   KarrioShipmentRequest,
   KarrioShipmentResponse,
+  OngoingConsignee,
   OngoingOrder,
   OrderLine,
   ParcelEstimate,
@@ -10,6 +11,24 @@ import type {
   WmsParcelPayload,
   WmsWaybillRowPayload,
 } from "./types.js";
+
+/**
+ * Translates an Ongoing order's consignee into a Karrio recipient address.
+ * Ongoing has no residential flag on the consignee; we default to residential
+ * since these are direct-to-consumer parcels.
+ */
+export function mapConsigneeToKarrioAddress(consignee: OngoingConsignee): KarrioAddress {
+  return {
+    postal_code: consignee.postCode,
+    city: consignee.city,
+    person_name: consignee.name,
+    country_code: consignee.countryCode,
+    state_code: consignee.countryStateCode || undefined,
+    residential: true,
+    address_line1: consignee.address1,
+    object_type: "address",
+  };
+}
 
 /**
  * Sum weight across order lines × per-article weight. Dimensions take the
@@ -28,15 +47,16 @@ export function estimateParcel(
   let numberOfPackages = 0;
 
   for (const line of orderLines) {
-    const article = articlesByNumber.get(line.articleNumber);
+    const articleNumber = line.article.articleNumber;
+    const article = articlesByNumber.get(articleNumber);
     if (!article) {
-      throw new Error(`No article dimensions found for articleNumber "${line.articleNumber}"`);
+      throw new Error(`No article dimensions found for articleNumber "${articleNumber}"`);
     }
-    const qty = line.numberOfItems ?? 1;
+    const qty = line.orderedNumberOfItems ?? 1;
     weightKg += article.weight * qty;
-    maxLength = Math.max(maxLength, article.length);
-    maxWidth = Math.max(maxWidth, article.width);
-    maxHeight = Math.max(maxHeight, article.height);
+    maxLength = Math.max(maxLength, article.length ?? 0);
+    maxWidth = Math.max(maxWidth, article.width ?? 0);
+    maxHeight = Math.max(maxHeight, article.height ?? 0);
     numberOfPackages += qty;
   }
 
@@ -57,10 +77,10 @@ function round(value: number, decimals: number): number {
 }
 
 /**
- * transporter.serviceCode is documented as 1:1 with Karrio's `service` field,
- * so this is intentionally a pass-through rather than a lookup table. Kept as
- * its own function so a real mapping table can drop in later without
- * touching call sites.
+ * transporter.serviceCode is passed through unchanged as Karrio's `service`
+ * field: orders are expected to already carry a valid Karrio service code
+ * (e.g. "postnord_mypack_collect"). Kept as its own function so a real mapping
+ * table can drop in later without touching call sites.
  */
 export function mapTransporterServiceToKarrioService(serviceCode: string): string {
   if (!serviceCode) {
@@ -88,7 +108,7 @@ export function buildKarrioShipmentRequest(opts: BuildShipmentRequestOptions): K
     parcels: [{ weight: parcel.weightKg, weight_unit: "KG" }],
     service: mapTransporterServiceToKarrioService(order.transporter.serviceCode),
     label_type: "PDF",
-    reference: `${order.goodsOwnerId}-${order.orderId}`,
+    reference: `${order.goodsOwner.id}-${order.orderInfo.orderId}`,
     test_mode: testMode,
     carrier_ids: carrierIds,
   };
@@ -103,9 +123,9 @@ export interface WmsUpdatePayloads {
 /**
  * Turns a Karrio shipment response + the parcel estimate we already computed
  * into the three write payloads the pipeline may send back to Ongoing WMS.
- * `preparedTransportDocumentId` -> booking_id is a best guess per the
- * "fields are inconclusive at pre-implementation stage" note in AGENTS.md;
- * flagged clearly so it's easy to grep for once the real field is confirmed.
+ * `preparedTransportDocumentId` -> booking_id is a best guess, still
+ * unverified against a live Karrio shipment response; flagged as ASSUMPTION
+ * below so it's easy to grep for once the real field is confirmed.
  */
 export function buildWmsUpdatePayloads(
   goodsOwnerId: number,
