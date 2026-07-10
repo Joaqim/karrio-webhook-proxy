@@ -15,8 +15,21 @@ const DASHBOARD_DIR = join(__dirname, "..", "dashboard");
 const config = loadConfig();
 const ongoing = new OngoingClient(config.ongoing);
 const karrio = new KarrioClient(config.karrio);
-const eventLog = new EventLog(join(__dirname, "..", "data", "events.log"));
+
+// EVENT_LOG_PATH is opt-in: unset means in-memory only, which is the correct
+// default under a read-only Nix store / stateless systemd unit. Set it in dev
+// (.env) to persist the dashboard log across restarts.
+const eventLog = new EventLog(process.env.EVENT_LOG_PATH);
 await eventLog.loadFromDisk();
+
+// CLI flags win over env so the systemd unit's ExecStart (--host/--port) is
+// authoritative; host left undefined binds all interfaces (dev default).
+function argValue(flag: string): string | undefined {
+  const idx = process.argv.indexOf(flag);
+  return idx !== -1 ? process.argv[idx + 1] : undefined;
+}
+const port = argValue("--port") !== undefined ? Number(argValue("--port")) : config.port;
+const host = argValue("--host") ?? process.env.HOST;
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -58,7 +71,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse): Promise<v
 
 const server = createServer(async (req, res) => {
   try {
-    const url = new URL(req.url ?? "/", `http://localhost:${config.port}`);
+    const url = new URL(req.url ?? "/", `http://localhost:${port}`);
 
     if (req.method === "POST" && url.pathname === "/webhook") {
       const token = req.headers["auth-x-token"];
@@ -122,7 +135,7 @@ function maskSecret(value: string): string {
   return `${value.slice(0, 4)}${"*".repeat(Math.max(4, value.length - 4))}`;
 }
 
-server.listen(config.port, () => {
-  console.log(`wms-karrio-proxy listening on :${config.port}`);
+server.listen(port, host, () => {
+  console.log(`wms-karrio-proxy listening on ${host ?? "0.0.0.0"}:${port}`);
   console.log(`  WMS write gate: ${config.wmsWriteEnabled ? "ENABLED (live writes)" : "disabled (dry-run)"}`);
 });
