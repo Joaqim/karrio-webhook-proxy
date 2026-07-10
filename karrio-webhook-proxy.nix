@@ -99,7 +99,11 @@ in
         RestrictNamespaces = true;
         LockPersonality = true;
         PrivateDevices = true;
-        MemoryDenyWriteExecute = true;
+        # V8's JIT allocates writable+executable memory, which
+        # MemoryDenyWriteExecute forbids; with it on, Node aborts at startup as
+        # soon as it runs JS ("Check failed: 12 == errno" / ENOMEM). Leave it
+        # off for this Node service; run node with --jitless if W^X is required.
+        MemoryDenyWriteExecute = false;
         RestrictAddressFamilies = [
           "AF_INET"
           "AF_INET6"
