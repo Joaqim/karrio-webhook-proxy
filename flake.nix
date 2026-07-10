@@ -27,5 +27,11 @@
           };
         }
       );
+
+      packages = forAllSystems (system: {
+        default = nixpkgs.legacyPackages.${system}.callPackage ./package.nix { };
+      });
+
+      nixosModules.default = import ./karrio-webhook-proxy.nix;
     };
 }
