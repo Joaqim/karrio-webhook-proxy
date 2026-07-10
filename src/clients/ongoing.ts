@@ -36,6 +36,11 @@ export class OngoingClient {
         Accept: "application/json",
         "Content-Type": "application/json",
         Authorization: this.authorization,
+        // Ongoing's IIS backend returns 500 when Brotli is offered, and Node's
+        // fetch (undici) defaults Accept-Encoding to "br, gzip, deflate" with br
+        // first, so it negotiates Brotli and every request fails. Pin to gzip to
+        // keep br off the wire.
+        "Accept-Encoding": "gzip, deflate",
         ...(init.headers ?? {}),
       },
     });
