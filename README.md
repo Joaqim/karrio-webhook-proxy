@@ -52,6 +52,7 @@ in `fixtures/` that mirror the live Ongoing/Karrio response shapes. This is
 where most logic bugs should be caught — it's fast and needs no credentials.
 
 Key things asserted here that matter operationally:
+
 - dry-run never calls any WMS write method, but still computes and logs the
   payloads it would have sent
 - a failed `getOrder` short-circuits before Karrio is ever called (no orphan
@@ -92,7 +93,7 @@ Set `WMS_WRITE_ENABLED=false` and POST a mock webhook carrying a **live**
 ```sh
 curl -X POST http://localhost:8787/webhook \
   -H "Content-Type: application/json" \
-  -H "Auth-X-Token: $WMS_WEBHOOK_TOKEN" \
+  -H "X-Auth-Token: $WMS_WEBHOOK_TOKEN" \
   -d @fixtures/webhook.sample.json
 ```
 

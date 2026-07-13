@@ -76,7 +76,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/webhook") {
       const token = req.headers["auth-x-token"];
       if (token !== config.webhookToken) {
-        sendJson(res, 401, { error: "Invalid or missing Auth-X-Token" });
+        sendJson(res, 401, { error: "Invalid or missing X-Auth-Token" });
         return;
       }
 
