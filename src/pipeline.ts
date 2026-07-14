@@ -174,17 +174,26 @@ export async function processWebhook(payload: WebhookPayload, deps: PipelineDeps
     return finish(false);
   }
 
+/* Consider:
+https://developer.ongoingwarehouse.com/REST/v1/index.html#/Orders/Orders_PutParcel
+https://developer.ongoingwarehouse.com/REST/v1/index.html#/Orders/Orders_PutOrderTracking
+
+For updating tracking and/or weight and dimensions on existing Parcel and WayBillRows instead of creating new ones
+
+*/
   try {
-    await ongoing.createWaybillRows(order.orderInfo.orderId, wmsPayloads.waybillRow);
-    steps.push({ name: "wms.createWaybillRows", status: "ok", detail: wmsPayloads.waybillRow });
+    // TODO: Skip
+    //await ongoing.createWaybillRows(order.orderInfo.orderId, wmsPayloads.waybillRow);
+    steps.push({ name: "wms.createWaybillRows", status: "skipped", detail: wmsPayloads.waybillRow });
   } catch (err) {
     steps.push({ name: "wms.createWaybillRows", status: "failed", error: describeError(err) });
     return finish(false);
   }
 
   try {
-    await ongoing.createParcel(order.orderInfo.orderId, wmsPayloads.parcel);
-    steps.push({ name: "wms.createParcel", status: "ok", detail: wmsPayloads.parcel });
+    // TODO: Skip
+    //await ongoing.createParcel(order.orderInfo.orderId, wmsPayloads.parcel);
+    steps.push({ name: "wms.createParcel", status: "skipped", detail: wmsPayloads.parcel });
   } catch (err) {
     steps.push({ name: "wms.createParcel", status: "failed", error: describeError(err) });
     return finish(false);
