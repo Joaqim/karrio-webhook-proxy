@@ -14,6 +14,7 @@ import type {
   PipelineStepResult,
   WebhookPayload,
   WmsOrderUpdatePayload,
+  WmsOrderFileUploadPayload,
   WmsParcelPayload,
   WmsWaybillRowPayload,
 } from "./types.js";
@@ -26,6 +27,7 @@ export interface OngoingClientLike {
   getOrder(orderId: number, goodsOwnerId: number): Promise<OngoingOrder>;
   getArticle(goodsOwnerId: number, articleNumber: string): Promise<ArticleDimensions | undefined>;
   updateOrder(orderId: number, payload: WmsOrderUpdatePayload): Promise<void>;
+  labelFileUpload(orderId: number, payload: WmsOrderFileUploadPayload): Promise<void>;
   createWaybillRows(orderId: number, payload: WmsWaybillRowPayload): Promise<void>;
   createParcel(orderId: number, payload: WmsParcelPayload): Promise<void>;
 }
@@ -73,6 +75,12 @@ export async function processWebhook(payload: WebhookPayload, deps: PipelineDeps
   let order: OngoingOrder;
   try {
     order = await ongoing.getOrder(payload.orderId, payload.goodsOwnerId);
+
+    // TODO: Move gate logic somewhere else
+    if (order.nonTransporterParcels.length !== 1) {
+      throw new Error(`Unexpected amount of 'nonTransporterParcels', expected 1, got: ${order.nonTransporterParcels.length}`)
+    }
+
     steps.push({ name: "wms.getOrder", status: "ok", detail: { orderId: order.orderInfo.orderId } });
   } catch (err) {
     steps.push({ name: "wms.getOrder", status: "failed", error: describeError(err) });
@@ -100,8 +108,8 @@ export async function processWebhook(payload: WebhookPayload, deps: PipelineDeps
     return finish(false);
   }
 
-  // --- 3. Aggregate parcel weight/dimensions ---
-  const parcel = estimateParcel(order.orderLines, articlesByNumber);
+  // --- 3. Aggregate parcel weight/dimensions and transporter parcel code used by Ongoing WMS ---
+  const parcel = estimateParcel(order.orderLines, articlesByNumber, order.nonTransporterParcels);
   steps.push({ name: "mapping.estimateParcel", status: "ok", detail: parcel });
 
   // --- 4. Create shipment + label in Karrio ---
@@ -131,6 +139,7 @@ export async function processWebhook(payload: WebhookPayload, deps: PipelineDeps
 
   // --- 6. Write back to WMS, gated by config.wmsWriteEnabled ---
   if (!config.wmsWriteEnabled) {
+    steps.push({ name: "wms.labelFileUpload", status: "skipped", detail: wmsPayloads.labelFileUpload });
     steps.push({ name: "wms.updateOrder", status: "skipped", detail: wmsPayloads.orderUpdate });
     steps.push({ name: "wms.createWaybillRows", status: "skipped", detail: wmsPayloads.waybillRow });
     steps.push({ name: "wms.createParcel", status: "skipped", detail: wmsPayloads.parcel });
@@ -138,8 +147,28 @@ export async function processWebhook(payload: WebhookPayload, deps: PipelineDeps
   }
 
   try {
-    await ongoing.updateOrder(order.orderInfo.orderId, wmsPayloads.orderUpdate);
-    steps.push({ name: "wms.updateOrder", status: "ok", detail: wmsPayloads.orderUpdate });
+    await ongoing.labelFileUpload(order.orderInfo.orderId, wmsPayloads.labelFileUpload);
+    steps.push({
+      name: "wms.labelFileUpload",
+      status: "ok",
+      detail: { 
+        ...wmsPayloads.labelFileUpload, 
+        fileDataBase64: "<truncated>" 
+      },
+    });
+  } catch (err) {
+    steps.push({
+      name: "wms.labelFileUpload",
+      status: "failed",
+      detail: describeError(err),
+    });
+    return finish(false);
+  }
+
+  try {
+    // TODO: Skip
+    //await ongoing.updateOrder(order.orderInfo.orderId, wmsPayloads.orderUpdate);
+    steps.push({ name: "wms.updateOrder", status: "skipped", detail: "<disabled>" });
   } catch (err) {
     steps.push({ name: "wms.updateOrder", status: "failed", error: describeError(err) });
     return finish(false);

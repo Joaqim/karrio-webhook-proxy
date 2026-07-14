@@ -68,10 +68,24 @@ export interface OngoingConsignee {
   [key: string]: unknown;
 }
 
+export interface NonTransporterParcelAdvanced {
+  length?: number;
+  width?: number;
+  height?: number;
+  weigth: number;
+  parcelType: Required<Pick<WmsParcelTypeModel, "length" |"height"| "width" | "code" | "name">>;
+}
+
+export interface NonTransporterParcel {
+  id: number;
+  advanced: NonTransporterParcelAdvanced;
+}
+
 export interface OngoingOrder {
   goodsOwner: GoodsOwnerRef;
   orderInfo: OngoingOrderInfo;
   transporter: Transporter;
+  nonTransporterParcels: NonTransporterParcel[];
   consignee: OngoingConsignee;
   orderLines: OrderLine[];
   [key: string]: unknown;
@@ -93,11 +107,46 @@ export interface ParcelEstimate {
   widthCm?: number;
   heightCm?: number;
   numberOfPackages: number;
+  parcelType: WmsParcelTypeModel;
 }
 
+// TODO: Missing expected fields in actual usage 
 export interface WmsOrderUpdatePayload {
   goodsOwnerId: number;
   preparedTransportDocumentId: string;
+  orderNumber?: string;
+  deliveryDate?: string;
+  consignee?: Object;
+}
+
+export interface WmsOrderFileUploadPayload {
+  goodsOwnerId: number;
+  fileName: string;
+  mimeType: string;
+  fileDataBase64: string;
+}
+
+export interface CodeNamePair  {
+  code?: string;
+  name?: string;
+}
+
+export interface WmsParcelTypeModel {
+  code: string;
+  name?: string;
+  weight?: number;
+  length?: number;
+  width?: number;
+  height?: number;
+  loadMeters?: number;
+  area?: number;
+  barCode?: string;
+  chargePrice?: number;
+  packagingTypeCategory?: CodeNamePair;
+}
+
+export interface WmsWaybillRowParcelParcelType {
+  code: string;
 }
 
 export interface WmsWaybillRowPayload {
@@ -108,16 +157,22 @@ export interface WmsWaybillRowPayload {
   width?: number;
   height?: number;
   comment?: string;
+  parcelType: WmsWaybillRowParcelParcelType;
 }
 
 export interface WmsParcelPayload {
   parcelNumber: string;
+  transportAdministrationType: string;
   advanced: {
     length?: number;
     width?: number;
     height?: number;
     weight?: number;
     comment?: string;
+    parcelType: {
+      code: string;
+      name?: string;
+    };
   };
   tracking: {
     waybill: string;

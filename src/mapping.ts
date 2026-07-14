@@ -3,11 +3,13 @@ import type {
   KarrioAddress,
   KarrioShipmentRequest,
   KarrioShipmentResponse,
+  NonTransporterParcel,
   OngoingConsignee,
   OngoingOrder,
   OrderLine,
   ParcelEstimate,
   WmsOrderUpdatePayload,
+  WmsOrderFileUploadPayload,
   WmsParcelPayload,
   WmsWaybillRowPayload,
 } from "./types.js";
@@ -39,6 +41,7 @@ export function mapConsigneeToKarrioAddress(consignee: OngoingConsignee): Karrio
 export function estimateParcel(
   orderLines: OrderLine[],
   articlesByNumber: Map<string, ArticleDimensions>,
+  nonTransporterParcels: NonTransporterParcel[],
 ): ParcelEstimate {
   let weightKg = 0;
   let maxLength = 0;
@@ -60,6 +63,9 @@ export function estimateParcel(
     numberOfPackages += qty;
   }
 
+  // NOTE: This is asserted upon fetch of order
+  const parcelType = nonTransporterParcels[0]!.advanced.parcelType;
+
   return {
     weightKg: round(weightKg, 3),
     lengthCm: maxLength || undefined,
@@ -68,6 +74,7 @@ export function estimateParcel(
     // Single parcel per order for now — matches the example payloads, which
     // all show one wayBillRow / one parcel per order.
     numberOfPackages: 1,
+    parcelType,
   };
 }
 
@@ -114,7 +121,20 @@ export function buildKarrioShipmentRequest(opts: BuildShipmentRequestOptions): K
   };
 }
 
+export function buildWmsOrderFileUploadPayloads(
+  order: OngoingOrder,
+  response: KarrioShipmentResponse,
+): WmsOrderFileUploadPayload {
+  return {
+    goodsOwnerId: order.goodsOwner.id,
+    fileName: `${order.orderInfo.orderId}-label.pdf`,
+    mimeType: "application/pdf",
+    fileDataBase64: response.shipping_documents[0]!.base64,
+  }
+}
+
 export interface WmsUpdatePayloads {
+  labelFileUpload: WmsOrderFileUploadPayload;
   orderUpdate: WmsOrderUpdatePayload;
   waybillRow: WmsWaybillRowPayload;
   parcel: WmsParcelPayload;
@@ -137,8 +157,14 @@ export function buildWmsUpdatePayloads(
   return {
     orderUpdate: {
       goodsOwnerId,
-      // ASSUMPTION — confirm against a real Ongoing response before Stage 4.
+      // TODO: confirm against a real Ongoing response before Stage 4.
       preparedTransportDocumentId: karrioResponse.meta.booking_id,
+    },
+    labelFileUpload: {
+      goodsOwnerId,
+      fileName: "label.pdf",
+      mimeType: "application/pdf",
+      fileDataBase64: karrioResponse.shipping_documents[0]!.base64,
     },
     waybillRow: {
       numberOfPackages: parcel.numberOfPackages,
@@ -148,17 +174,25 @@ export function buildWmsUpdatePayloads(
       width: parcel.widthCm,
       height: parcel.heightCm,
       comment: `Karrio shipment ${karrioResponse.meta.request_id}`,
+      parcelType: {
+        code: parcel.parcelType.code
+      },
     },
     parcel: {
       // ASSUMPTION — Ongoing's own parcel numbering scheme isn't documented;
       // using the carrier tracking number as a stand-in until confirmed.
       parcelNumber: extractTrackingNumber(trackingUrl),
+      transportAdministrationType: "karrio",
       advanced: {
-        length: parcel.lengthCm,
-        width: parcel.widthCm,
-        height: parcel.heightCm,
-        weight: parcel.weightKg,
+        length: parcel.parcelType.length,
+        width: parcel.parcelType.width,
+        height: parcel.parcelType.height,
+        weight: parcel.parcelType.weight,
         comment: `${karrioResponse.meta.carrier} / ${karrioResponse.meta.service_name}`,
+        parcelType: {
+          code: parcel.parcelType.code,
+          name: parcel.parcelType.name,
+        }
       },
       tracking: {
         waybill: extractTrackingNumber(trackingUrl),
@@ -167,6 +201,7 @@ export function buildWmsUpdatePayloads(
     },
   };
 }
+
 
 function extractTrackingNumber(trackingUrl: string): string {
   const match = trackingUrl.match(/([A-Za-z0-9]+)\/?$/);

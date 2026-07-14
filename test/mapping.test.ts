@@ -33,7 +33,7 @@ test("estimateParcel sums weight across order lines and takes max dimensions", a
   const articlesRaw = await loadFixture<Record<string, ArticleDimensions>>("ongoing-articles.sample.json");
   const articlesByNumber = new Map(Object.entries(articlesRaw));
 
-  const parcel = estimateParcel(order.orderLines, articlesByNumber);
+  const parcel = estimateParcel(order.orderLines, articlesByNumber, order.nonTransporterParcels);
 
   // SKU-100: 0.5kg x 2 = 1.0kg, SKU-200: 1.2kg x 1 = 1.2kg -> 2.2kg total
   assert.equal(parcel.weightKg, 2.2);
@@ -49,6 +49,7 @@ test("estimateParcel throws a clear error when an article is missing", () => {
       estimateParcel(
         [{ article: { articleSystemId: 0, articleNumber: "MISSING" }, orderedNumberOfItems: 1 }],
         new Map(),
+        [{}]
       ),
     /No article dimensions found for articleNumber "MISSING"/,
   );
@@ -85,7 +86,23 @@ test("buildKarrioShipmentRequest builds a well-formed request", async () => {
 test("buildWmsUpdatePayloads derives all three write payloads from a Karrio response", async () => {
   const karrioResponse = await loadFixture<KarrioShipmentResponse>("karrio-shipment-response.sample.json");
 
-  const payloads = buildWmsUpdatePayloads(0, { weightKg: 2.2, lengthCm: 30, widthCm: 20, heightCm: 10, numberOfPackages: 1 }, karrioResponse);
+  const mockParcel: ParcelEstimate = 
+    { 
+      weightKg: 2.2,
+      lengthCm: 30, 
+      widthCm: 20, 
+      heightCm: 10, 
+      numberOfPackages: 1,
+      parcelType: {
+        length: 40,
+        width: 30,
+        height: 20,
+        weight: 0.005,
+        code: "PAR",
+        name: "parcel",
+      }
+    };
+  const payloads = buildWmsUpdatePayloads(0, mockParcel, karrioResponse);
 
   assert.equal(payloads.orderUpdate.goodsOwnerId, 0);
   assert.equal(payloads.orderUpdate.preparedTransportDocumentId, "ILPN0010HO09PFNBHTUMLSXKGMKUVH");
@@ -96,5 +113,5 @@ test("buildWmsUpdatePayloads derives all three write payloads from a Karrio resp
 
   assert.equal(payloads.parcel.tracking.waybill, "00173215400193120904");
   assert.equal(payloads.parcel.tracking.trackingUrl, karrioResponse.meta.tracking_url);
-  assert.equal(payloads.parcel.advanced.weight, 2.2);
+  assert.equal(payloads.parcel.advanced.weight, 0.005);
 });

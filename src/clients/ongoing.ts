@@ -2,6 +2,7 @@ import type {
   ArticleDimensions,
   OngoingOrder,
   WmsOrderUpdatePayload,
+  WmsOrderFileUploadPayload,
   WmsParcelPayload,
   WmsWaybillRowPayload,
 } from "../types.js";
@@ -78,6 +79,13 @@ export class OngoingClient {
   async updateOrder(orderId: number, payload: WmsOrderUpdatePayload): Promise<void> {
     await this.request<void>(`/api/v1/orders/${orderId}`, {
       method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async labelFileUpload(orderId: number, payload: WmsOrderFileUploadPayload): Promise<void> {
+    await this.request<void>(`/api/v1/orders/${orderId}/files`, {
+      method: "POST",
       body: JSON.stringify(payload),
     });
   }

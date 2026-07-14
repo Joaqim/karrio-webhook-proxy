@@ -11,6 +11,28 @@
     "code": "PMYPACK",
     "serviceCode": "postnord_mypack_collect"
   },
+  "nonTransporterParcels": [
+    {
+      "id": 123456,
+      "parcelNumber": "",
+      "isReturnParcel": false,
+      "tracking": null,
+      "advanced": {
+        "parcelSerialNumber": "",
+        "length": null,
+        "width": null,
+        "height": null,
+        "weight": 0.2000,
+        "parcelType": {
+          "length": 0.150,
+          "height": 0.030,
+          "width": 0.100,
+          "code": "PK",
+          "name": "GamerBulk 15x10x3"
+        }
+      }
+    }
+  ],
   "consignee": {
     "name": "Test Recipient",
     "address1": "Testgatan 1",
